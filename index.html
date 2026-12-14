@@ -68,8 +68,29 @@ section.block{margin-bottom:48px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px}
 
 .tabs{display:flex;gap:4px}
-.tab{white-space:nowrap;border:0;padding:10px 18px;color:var(--mut);border-radius:8px}
-.tab.on{color:var(--fg);background:var(--hover)}
+.tab,.opt{white-space:nowrap;border:0;padding:10px 18px;color:var(--mut);border-radius:8px}
+.tab.on,.opt.on{color:var(--fg);background:var(--hover)}
+
+/* airline chart + heatmap */
+.opts{display:flex;flex-wrap:wrap;gap:8px 24px}
+.opts .tabs{border:1px solid var(--line);border-radius:10px;padding:2px}
+.opt{min-height:40px;padding:8px 14px}
+.legend.wrap{flex-wrap:wrap;gap:6px 16px;margin:14px 0 0;font-size:calc(13px*var(--z))}
+#airchart{overflow-x:auto}
+#airchart svg{display:block}
+#airchart text,#chart text{font-family:inherit}
+#airchart text{fill:var(--mut);font-size:calc(12px*var(--z))}
+#airchart text.bv{fill:var(--fg);font-weight:600}
+#airchart .seg rect{transition:opacity .15s}
+#airchart:hover .seg rect{opacity:.55}
+#airchart .seg rect:hover{opacity:1}
+.heat-wrap{overflow-x:auto;border-top:1px solid var(--line)}
+table.heat td,table.heat th{text-align:center;padding:8px 6px;min-width:42px}
+table.heat td.m,table.heat th:first-child{text-align:left;min-width:64px;padding-left:4px}
+table.heat td.hc{font-variant-numeric:tabular-nums}
+table.heat td.z{color:var(--zero)}
+table.heat td.hz{color:var(--zero)}
+table.heat tfoot td{font-weight:600;border-bottom:0}
 
 .table-wrap{overflow-x:auto;border-top:1px solid var(--line)}
 table{border-collapse:collapse;width:100%}
@@ -157,6 +178,31 @@ footer{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:calc(1
 
   <section class="block">
     <div class="head">
+      <h2>Flights by airline</h2>
+      <div class="opts">
+        <div class="tabs" role="group" aria-label="Chart style">
+          <button class="opt on" data-av="bar">Stacked bars</button>
+          <button class="opt" data-av="line">Lines</button>
+        </div>
+        <div class="tabs" role="group" aria-label="Sort order">
+          <button class="opt on" data-as="total">Highest first</button>
+          <button class="opt" data-as="orig">Sheet order</button>
+        </div>
+      </div>
+    </div>
+    <div id="airchart"></div>
+    <div class="legend wrap" id="airlegend"></div>
+    <p class="note" id="airnote"></p>
+  </section>
+
+  <section class="block">
+    <div class="head"><h2>Airline × month heatmap</h2></div>
+    <div class="heat-wrap" id="heat"></div>
+    <p class="note">Darker blue = more flights. A dash (–) means that month has no data yet.</p>
+  </section>
+
+  <section class="block">
+    <div class="head">
       <div class="tabs">
         <button class="tab on" data-tab="monthly">Monthly</button>
         <button class="tab" data-tab="airline">By airline</button>
@@ -172,6 +218,7 @@ footer{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:calc(1
 
 <script>
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MC=['#3b82f6','#ec4899','#84cc16','#f59e0b','#8b5cf6','#10b981','#ef4444','#f97316','#06b6d4','#eab308','#a855f7','#64748b'];
 const SEED={
   codes:["ZA","KT","CZ","MH","KT","KR","PR","CA","KE","CI","OZ","MU","K6","ZH","FD","9C","EK","SQ","QZ","VN","VZ","CX","KE","BR","QR"],
   rows:[
@@ -194,7 +241,7 @@ const mi=m=>MONTHS.indexOf(m);
 const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
 const fmt=n=>n.toLocaleString('en-US');
 const sum=a=>a.reduce((x,y)=>x+y,0);
-let S=null, live=false, tab='monthly', year=null;
+let S=null, live=false, tab='monthly', year=null, av='bar', as='total';
 
 /* ---------- data ---------- */
 function seedValues(){
@@ -291,6 +338,19 @@ function status(t){$('#status').textContent=t;$('#dot').classList.toggle('live',
 const view=()=>S.rows.filter(r=>r.year===year).sort((a,b)=>mi(a.month)-mi(b.month));
 const rowTotal=r=>tab==='monthly'?r.inb+r.out:sum(r.air);
 
+/* airlines merged by code (the sheet has KT and KE twice), counted per month */
+function airAgg(rows){
+  const map=new Map();
+  S.air.forEach((a,j)=>{
+    if(!map.has(a.code))map.set(a.code,{code:a.code,m:Array(12).fill(0),order:map.size});
+    const o=map.get(a.code);
+    rows.forEach(r=>{const k=mi(r.month);if(k>=0)o.m[k]+=r.air[j]});
+  });
+  const list=[...map.values()];
+  list.forEach(o=>o.n=sum(o.m));
+  return list;
+}
+
 function delta(rows){
   if(rows.length<2)return '';
   const t=r=>r.inb+r.out,a=t(rows[rows.length-1]),b=t(rows[rows.length-2]),d=a-b;
@@ -319,7 +379,7 @@ const pct=(a,b)=>b?Math.round(a/b*100):0;
 function kpis(){
   const rows=view();
   const inb=sum(rows.map(r=>r.inb)), out=sum(rows.map(r=>r.out));
-  const per=S.air.map((a,j)=>({code:a.code,n:sum(rows.map(r=>r.air[j]))})).sort((a,b)=>b.n-a.n)[0];
+  const per=airAgg(rows).sort((a,b)=>b.n-a.n)[0];
   const best=[...rows].sort((a,b)=>(b.inb+b.out)-(a.inb+a.out))[0];
   $('#kpis').innerHTML=`
     <div class="kpi main"><div class="label">Total flights · ${year}</div><div class="value">${fmt(inb+out)}</div>
@@ -329,7 +389,7 @@ function kpis(){
     <div class="kpi"><div class="label"><span class="sw" style="background:var(--out)"></span>Outbound</div><div class="value">${fmt(out)}</div>
       <div class="sub">${pct(out,inb+out)}% of total</div><div class="share"><i style="width:${pct(out,inb+out)}%;background:var(--out)"></i></div></div>
     <div class="kpi"><div class="label">Busiest month</div><div class="value">${best?best.month:'—'}</div>
-      <div class="sub">${best?fmt(best.inb+best.out)+' flights':''}${per&&per.n?' · top airline '+per.code:''}</div></div>`;
+      <div class="sub">${best?fmt(best.inb+best.out)+' flights':''}${per&&per.n?' · top airline '+per.code+' ('+per.n+')':''}</div></div>`;
   dirs();
 }
 
@@ -358,7 +418,67 @@ function chart(){
   });
   box.innerHTML=s+'</svg>';
 }
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(chart,120)});
+
+/* flights by airline: stacked bars (month = colour) or one line per month */
+function airChart(){
+  const rows=view(), box=$('#airchart');
+  const have=MONTHS.map((_,i)=>rows.some(r=>mi(r.month)===i));
+  let list=airAgg(rows).filter(a=>a.n>0);
+  list.sort(as==='total'?(a,b)=>b.n-a.n||a.order-b.order:(a,b)=>a.order-b.order);
+  $('#airlegend').innerHTML=MONTHS.map((m,i)=>have[i]?`<span><i style="background:${MC[i]}"></i>${m}</span>`:'').join('');
+  const dups=[...new Set(S.air.map(a=>a.code).filter((c,i,arr)=>arr.indexOf(c)!==i))];
+  $('#airnote').textContent=dups.length?`${dups.join(' and ')} appear in more than one sheet column; they are combined here. Airlines with no flights are left out of this chart and shown in the heatmap.`:'Airlines with no flights are left out of this chart and shown in the heatmap.';
+  if(!list.length){box.innerHTML=`<div class="empty">No data for ${year} yet.</div>`;return}
+  const W=Math.max(640,box.clientWidth||960), H=320, L=30, B=30, T=24, slot=(W-L)/list.length, bw=Math.min(34,slot*.68);
+  const mx=Math.max(1,...(av==='bar'?list.map(a=>a.n):list.flatMap(a=>a.m)));
+  const top=Math.max(4,Math.ceil(mx/4)*4), y=v=>T+(H-T-B)*(1-v/top);
+  const cx=i=>L+slot*i+slot/2;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Flights by airline">`;
+  for(let i=0;i<=4;i++){
+    const v=top/4*i;
+    s+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${v}</text>`;
+  }
+  list.forEach((a,i)=>{
+    s+=`<text x="${cx(i)}" y="${H-8}" text-anchor="middle">${a.code}</text>`;
+    if(av==='bar'){
+      let acc=0;
+      a.m.forEach((v,k)=>{
+        if(!v)return;
+        const y1=y(acc+v), h=y(acc)-y1;
+        s+=`<g class="seg"><title>${a.code} · ${MONTHS[k]}: ${v}</title><rect x="${cx(i)-bw/2}" y="${y1}" width="${bw}" height="${h}" fill="${MC[k]}" stroke="var(--bg)" stroke-width="1"/></g>`;
+        acc+=v;
+      });
+      s+=`<text class="bv" x="${cx(i)}" y="${y(a.n)-6}" text-anchor="middle">${a.n}</text>`;
+    }
+  });
+  if(av==='line'){
+    MONTHS.forEach((m,k)=>{
+      if(!have[k])return;
+      s+=`<polyline fill="none" stroke="${MC[k]}" stroke-width="2" stroke-linejoin="round" opacity=".9" points="${list.map((a,i)=>cx(i)+','+y(a.m[k])).join(' ')}"/>`;
+      list.forEach((a,i)=>{if(a.m[k]>0)s+=`<circle cx="${cx(i)}" cy="${y(a.m[k])}" r="3.5" fill="${MC[k]}"><title>${a.code} · ${m}: ${a.m[k]}</title></circle>`});
+    });
+  }
+  box.innerHTML=s+'</svg>';
+}
+
+/* heatmap: airline (rows) x month (columns) */
+function heat(){
+  const rows=view(), box=$('#heat');
+  const have=MONTHS.map((_,i)=>rows.some(r=>mi(r.month)===i));
+  const list=airAgg(rows).sort((a,b)=>b.n-a.n||a.order-b.order);
+  if(!rows.length){box.innerHTML=`<div class="empty">No data for ${year} yet.</div>`;return}
+  const mx=Math.max(1,...list.flatMap(a=>a.m));
+  let h='<table class="heat"><thead><tr><th>Airline</th>'+MONTHS.map(m=>`<th>${m}</th>`).join('')+'<th class="tot">Total</th></tr></thead><tbody>';
+  list.forEach(a=>{
+    h+=`<tr><td class="m">${a.code}</td>`+a.m.map((v,k)=>!have[k]?'<td class="hz">–</td>'
+      :`<td class="hc${v?'':' z'}"${v?` style="background:color-mix(in srgb,var(--in) ${Math.round(15+75*v/mx)}%,transparent)"`:''}>${v}</td>`).join('')+`<td class="tot">${a.n}</td></tr>`;
+  });
+  const colT=MONTHS.map((_,k)=>sum(list.map(a=>a.m[k])));
+  h+='</tbody><tfoot><tr><td class="m">Total</td>'+colT.map((v,k)=>have[k]?`<td>${v}</td>`:'<td class="hz">–</td>').join('')+`<td class="tot">${sum(colT)}</td></tr></tfoot></table>`;
+  box.innerHTML=h;
+}
+function extras(){airChart();heat()}
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{chart();airChart()},120)});
 
 function inp(r,k,v){
   return `<td class="c"><input type="number" min="0" inputmode="numeric" value="${v}" class="${v===0?'zero':''}" data-r="${r.sheetRow}" data-k="${k}"></td>`;
@@ -392,9 +512,9 @@ function derived(){
     const fe=document.querySelector('[data-f="diff"]');if(fe)fe.textContent=sg(sum(rows.map(r=>r.inb-r.out)))}
   else S.air.forEach((_,j)=>set('a'+j,sum(rows.map(r=>r.air[j]))));
   set('all',sum(rows.map(rowTotal)));
-  kpis();chart();
+  kpis();chart();extras();
 }
-function render(){kpis();chart();table()}
+function render(){kpis();chart();extras();table()}
 
 /* ---------- editing ---------- */
 $('#table').addEventListener('change',async e=>{
@@ -458,6 +578,11 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
   table();
 }));
+document.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.av)av=b.dataset.av;else as=b.dataset.as;
+  b.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x===b));
+  airChart();
+}));
 $('#year').addEventListener('change',e=>{year=+e.target.value;render()});
 $('#refresh').addEventListener('click',load);
 
@@ -472,7 +597,7 @@ $('#refresh').addEventListener('click',load);
     const n=root.dataset.size==='big'?'normal':'big';root.dataset.size=n;
     $('#size').setAttribute('aria-pressed',n==='big');
     try{localStorage.setItem('size',n)}catch(e){}
-    chart();
+    chart();airChart();
   });
   $('#theme').addEventListener('click',()=>{
     const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
