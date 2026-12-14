@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flight Dashboard</title>
+<style>
+:root{
+  --bg:#ffffff; --fg:#111113; --mut:#8a8a90; --line:#ececee; --hover:#f6f6f7;
+  --a:#111113; --b:#c4c4cb; --ok:#2fb344; --warn:#e8a317;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e0e10; --fg:#f2f2f3; --mut:#8b8b92; --line:#242428; --hover:#17171a; --a:#f2f2f3; --b:#4b4b53;}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;
+  font-feature-settings:"tnum";-webkit-font-smoothing:antialiased}
+main{max-width:1080px;margin:0 auto;padding:40px 24px 64px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:40px}
+h1{font-size:15px;font-weight:600;margin:0;letter-spacing:-.01em}
+h2{font-size:13px;font-weight:500;margin:0;color:var(--mut)}
+.tools{display:flex;gap:8px;align-items:center}
+select,button{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);
+  border-radius:8px;padding:6px 12px;cursor:pointer}
+select:hover,button:hover{background:var(--hover)}
+button.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+button.primary:hover{opacity:.85;background:var(--fg)}
+button:disabled{opacity:.5;cursor:default}
+.banner{display:none;margin:-16px 0 32px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;color:var(--mut);font-size:13px}
+.banner.show{display:block}
+
+.kpis{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.2fr;gap:32px;margin-bottom:48px;align-items:end}
+.kpi .label{color:var(--mut);font-size:13px;margin-bottom:4px}
+.kpi .value{font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.kpi.main .value{font-size:56px;letter-spacing:-.035em}
+.kpi .sub{color:var(--mut);font-size:12px;margin-top:6px}
+.up{color:var(--ok)}.down{color:var(--fg)}
+.share{height:3px;border-radius:2px;background:var(--b);margin-top:10px;overflow:hidden}.share i{display:block;height:100%;background:var(--a)}
+
+section.block{margin-bottom:48px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.legend{display:flex;gap:16px;color:var(--mut);font-size:12px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+
+.tabs{display:flex;gap:4px}
+.tab{border:0;padding:6px 12px;color:var(--mut);border-radius:8px}
+.tab.on{color:var(--fg);background:var(--hover)}
+
+.table-wrap{overflow-x:auto;border-top:1px solid var(--line)}
+table{border-collapse:collapse;width:100%}
+#table table{font-variant-numeric:tabular-nums}
+th,td{padding:0;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--mut);font-size:12px;padding:10px 12px}
+td.m,th:first-child{text-align:left;padding-left:0;position:sticky;left:0;background:var(--bg);z-index:1;min-width:64px}
+td.m{padding:10px 12px 10px 0;font-weight:500}
+td.tot,th.tot{font-weight:600;padding:10px 12px;color:var(--fg);position:sticky;right:0;background:var(--bg);z-index:1}
+tbody tr:hover td.tot{background:var(--hover)}
+td input{width:100%;min-width:52px;font:inherit;color:var(--fg);text-align:right;background:transparent;
+  border:0;padding:10px 12px;outline:none;-moz-appearance:textfield}
+td input::-webkit-outer-spin-button,td input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+td input:hover{background:var(--hover)}
+td input:focus{background:var(--hover);box-shadow:inset 0 -2px 0 var(--fg)}
+td input.zero{color:var(--b)}
+tbody tr:hover td.m,tbody tr:hover td.tot{color:var(--fg)}
+tbody tr:hover{background:var(--hover)}
+tbody tr:hover td.m{background:var(--hover)}
+td.tot .bar{display:block;height:4px;border-radius:2px;background:var(--fg);margin-top:5px;margin-left:auto;opacity:.15;transition:width .25s}
+tfoot td{font-weight:600;padding:12px;border-bottom:0}
+tfoot td:first-child{padding-left:0}
+.empty{padding:40px 0;text-align:center;color:var(--mut)}
+
+footer{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--warn)}
+.dot.live{background:var(--ok)}
+#chart svg{max-width:100%;height:auto;display:block}
+#chart text{fill:var(--mut);font-size:11px;font-family:inherit}
+#chart .col rect{transition:opacity .15s}
+#chart:hover .col rect{opacity:.35}
+#chart .col:hover rect{opacity:1}
+#chart .col:hover text.v{opacity:1}
+#chart text.v{fill:var(--fg);font-size:11px;font-weight:600;opacity:0;transition:opacity .15s}
+#chart text.cur{fill:var(--fg);font-weight:600}
+
+@media (max-width:760px){
+  main{padding:24px 16px 48px}
+  .kpis{grid-template-columns:1fr 1fr;gap:24px}
+  .kpi.main{grid-column:1/-1}
+  .kpi.main .value{font-size:48px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Flight Dashboard</h1>
+    <div class="tools">
+      <select id="year" aria-label="Year"></select>
+      <button id="refresh" title="Reload from Google Sheet">Refresh</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section class="block">
+    <div class="head">
+      <h2>Flights per month</h2>
+      <div class="legend">
+        <span><i style="background:var(--a)"></i>Inbound</span>
+        <span><i style="background:var(--b)"></i>Outbound</span>
+      </div>
+    </div>
+    <div id="chart"></div>
+  </section>
+
+  <section class="block">
+    <div class="head">
+      <div class="tabs">
+        <button class="tab on" data-tab="monthly">Monthly</button>
+        <button class="tab" data-tab="airline">By airline</button>
+      </div>
+      <button class="primary" id="add">+ Add month</button>
+    </div>
+    <div class="table-wrap" id="table"></div>
+  </section>
+
+  <footer><span class="dot" id="dot"></span><span id="status">Loading…</span></footer>
+</main>
+
+<script>
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const SEED={
+  codes:["ZA","KT","CZ","MH","KT","KR","PR","CA","KE","CI","OZ","MU","K6","ZH","FD","9C","EK","SQ","QZ","VN","VZ","CX","KE","BR","QR"],
+  rows:[
+    ["Jan",4,3,[0,0,1,0,0,1,0,1,0,0,1,0,1,0,0,0,0,1,1,0,0,0,0,0,0]],
+    ["Feb",3,3,[0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,1,0,0,0,0,0,0,2]],
+    ["Mar",3,5,[0,0,1,0,0,1,0,0,1,0,0,1,1,0,1,1,0,1,0,0,0,0,0,0,0]],
+    ["Apr",6,5,[0,0,0,2,0,0,2,0,1,0,0,0,3,1,0,2,0,0,0,0,0,0,0,0,0]],
+    ["May",2,4,[0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,1,0,1,0,1,0,1,0,0,0]],
+    ["Jun",6,8,[0,0,1,1,0,1,0,0,0,0,1,0,0,1,0,5,0,1,0,1,1,1,0,0,0]],
+    ["Jul",3,5,[0,0,2,1,0,0,0,1,0,0,1,0,0,1,0,0,0,1,0,0,0,0,1,0,0]],
+    ["Aug",3,6,[0,0,3,1,0,1,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,2,0]],
+    ["Sep",4,4,[1,0,0,0,0,0,0,1,0,0,0,2,0,1,0,1,0,1,0,0,0,1,0,0,0]],
+    ["Oct",4,7,[0,1,1,0,0,0,1,0,0,0,2,1,1,0,0,1,1,1,0,1,0,0,0,0,0]],
+    ["Nov",4,6,[0,1,1,1,0,0,0,0,0,0,0,1,0,1,0,0,0,1,0,0,0,2,0,1,1]]
+  ]
+};
+
+const $=s=>document.querySelector(s);
+const mi=m=>MONTHS.indexOf(m);
+const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
+const fmt=n=>n.toLocaleString('en-US');
+const sum=a=>a.reduce((x,y)=>x+y,0);
+let S=null, live=false, tab='monthly', year=null;
+
+/* ---------- data ---------- */
+function seedValues(){
+  return [["Year","Month","Inbound","Outbound",...SEED.codes],
+    ...SEED.rows.map(r=>[2026,r[0],r[1],r[2],...r[3]])];
+}
+function parse(values){
+  const h=(values[0]||[]).map(x=>String(x??'').trim());
+  const find=(k,d)=>{const i=h.findIndex(x=>x.toLowerCase().startsWith(k));return i<0?d:i};
+  const c={year:find('year',0),month:find('month',1),inb:find('inbound',2),out:find('outbound',3)};
+  const used=new Set(Object.values(c));
+  const air=[];
+  h.forEach((x,i)=>{if(!used.has(i)&&x&&x.toLowerCase()!=='total')air.push({i,code:x})});
+  const rows=[];
+  values.slice(1).forEach((r,k)=>{
+    r=r||[];
+    const y=r[c.year],m=r[c.month];
+    if((y===''||y==null)&&(m===''||m==null))return;
+    const mon=String(m||'').trim().slice(0,3);
+    rows.push({
+      sheetRow:k+2, year:num(y),
+      month:mon.charAt(0).toUpperCase()+mon.slice(1).toLowerCase(),
+      inb:num(r[c.inb]), out:num(r[c.out]), air:air.map(a=>num(r[a.i]))
+    });
+  });
+  return {c,air,rows,width:Math.max(h.length,...air.map(a=>a.i+1),4)};
+}
+async function api(body){
+  const headers={'Content-Type':'application/json'};
+  const pc=sessionStorage.getItem('pc'); if(pc)headers['x-passcode']=pc;
+  let r=await fetch('/api/sheet',{method:'POST',headers,body:JSON.stringify(body)});
+  if(r.status===401){
+    const p=prompt('Enter the edit passcode');
+    if(!p)throw new Error('Passcode required');
+    sessionStorage.setItem('pc',p); headers['x-passcode']=p;
+    r=await fetch('/api/sheet',{method:'POST',headers,body:JSON.stringify(body)});
+  }
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error==='passcode'?'Wrong passcode':(e.error||r.status))}
+  return r.json();
+}
+async function load(){
+  status('Loading…');
+  let reason='';
+  try{
+    const r=await fetch('/api/sheet',{cache:'no-store'});
+    if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||r.status)}
+    const d=await r.json();
+    S=parse(d.values); live=true;
+  }catch(e){
+    reason=e.message; S=parse(seedValues()); live=false;
+  }
+  const b=$('#banner');
+  if(live){b.classList.remove('show')}
+  else{
+    b.textContent=reason==='not_configured'||reason==='404'||reason==='Failed to fetch'||!reason
+      ? 'Showing sample data. Connect your Google Sheet (see README) to load and save real data.'
+      : 'Could not reach Google Sheet ('+reason+'). Showing sample data; edits are not saved.';
+    b.classList.add('show');
+  }
+  const years=[...new Set(S.rows.map(r=>r.year))].sort((a,b)=>b-a);
+  if(!years.includes(year))year=years[0]??new Date().getFullYear();
+  $('#year').innerHTML=(years.length?years:[year]).map(y=>`<option ${y===year?'selected':''}>${y}</option>`).join('');
+  render();
+  status(live?'Connected to Google Sheet':'Sample data (not connected)');
+}
+function status(t){$('#status').textContent=t;$('#dot').classList.toggle('live',live)}
+
+/* ---------- views ---------- */
+const view=()=>S.rows.filter(r=>r.year===year).sort((a,b)=>mi(a.month)-mi(b.month));
+const rowTotal=r=>tab==='monthly'?r.inb+r.out:sum(r.air);
+
+function delta(rows){
+  if(rows.length<2)return '';
+  const t=r=>r.inb+r.out,a=t(rows[rows.length-1]),b=t(rows[rows.length-2]),d=a-b;
+  if(!d)return ` · <span>no change vs ${rows[rows.length-2].month}</span>`;
+  return ` · <span class="${d>0?'up':'down'}">${d>0?'▲':'▼'} ${Math.abs(d)} vs ${rows[rows.length-2].month}</span>`;
+}
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function kpis(){
+  const rows=view();
+  const inb=sum(rows.map(r=>r.inb)), out=sum(rows.map(r=>r.out));
+  const per=S.air.map((a,j)=>({code:a.code,n:sum(rows.map(r=>r.air[j]))})).sort((a,b)=>b.n-a.n)[0];
+  const best=[...rows].sort((a,b)=>(b.inb+b.out)-(a.inb+a.out))[0];
+  $('#kpis').innerHTML=`
+    <div class="kpi main"><div class="label">Total flights · ${year}</div><div class="value">${fmt(inb+out)}</div>
+      <div class="sub">${rows.length} month${rows.length===1?'':'s'} recorded${delta(rows)}</div></div>
+    <div class="kpi"><div class="label">Inbound</div><div class="value">${fmt(inb)}</div>
+      <div class="sub">${pct(inb,inb+out)}% of total</div><div class="share"><i style="width:${pct(inb,inb+out)}%"></i></div></div>
+    <div class="kpi"><div class="label">Outbound</div><div class="value">${fmt(out)}</div>
+      <div class="sub">${pct(out,inb+out)}% of total</div><div class="share"><i style="width:${pct(out,inb+out)}%"></i></div></div>
+    <div class="kpi"><div class="label">Busiest month</div><div class="value">${best?best.month:'—'}</div>
+      <div class="sub">${best?fmt(best.inb+best.out)+' flights':''}${per&&per.n?' · top airline '+per.code:''}</div></div>`;
+}
+
+function chart(){
+  const rows=view(), box=$('#chart');
+  const W=Math.max(300,Math.min(1200,box.clientWidth||960)), small=W<560;
+  const H=small?190:240, L=small?22:28, B=26, T=18, slot=(W-L)/12, bw=Math.max(4,Math.min(18,slot*.3));
+  const max=Math.max(4,...rows.map(r=>Math.max(r.inb,r.out)));
+  const top=Math.ceil(max/4)*4, y=v=>T+(H-T-B)*(1-v/top);
+  const nowM=new Date().getFullYear()===year?MONTHS[new Date().getMonth()]:null;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Inbound and outbound flights per month">`;
+  for(let i=0;i<=4;i++){
+    const v=top/4*i;
+    s+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${v}</text>`;
+  }
+  MONTHS.forEach((m,i)=>{
+    const cx=L+slot*i+slot/2, r=rows.find(x=>x.month===m);
+    s+=`<text class="${m===nowM?'cur':''}" x="${cx}" y="${H-6}" text-anchor="middle">${small?m[0]:m}</text>`;
+    if(r){
+      const bar=(x,v,f)=>`<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(0,H-B-y(v))}" rx="2" fill="var(${f})"/>`;
+      s+=`<g class="col"><title>${m}: ${r.inb} inbound, ${r.out} outbound</title>`
+        +`<rect x="${cx-slot/2}" y="${T}" width="${slot}" height="${H-B-T}" fill="transparent" style="opacity:1"/>`
+        +bar(cx-bw-1,r.inb,'--a')+bar(cx+1,r.out,'--b')
+        +`<text class="v" x="${cx}" y="${T-6}" text-anchor="middle">${r.inb+r.out}</text></g>`;
+    }
+  });
+  box.innerHTML=s+'</svg>';
+}
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(chart,120)});
+
+function inp(r,k,v){
+  return `<td><input type="number" min="0" inputmode="numeric" value="${v}" class="${v===0?'zero':''}" data-r="${r.sheetRow}" data-k="${k}"></td>`;
+}
+function table(){
+  const rows=view();
+  if(!rows.length){$('#table').innerHTML=`<div class="empty">No data for ${year} yet. Use “Add month”.</div>`;return}
+  let h='<table><thead><tr><th>Month</th>';
+  h+=tab==='monthly'?'<th>Inbound</th><th>Outbound</th>':S.air.map(a=>`<th>${a.code}</th>`).join('');
+  h+='<th class="tot">Total</th></tr></thead><tbody>';
+  rows.forEach(r=>{
+    h+=`<tr><td class="m">${r.month}</td>`;
+    h+=tab==='monthly'?inp(r,'inb',r.inb)+inp(r,'out',r.out):r.air.map((v,j)=>inp(r,'a'+j,v)).join('');
+    h+=`<td class="tot" data-t="${r.sheetRow}"></td></tr>`;
+  });
+  h+='</tbody><tfoot><tr><td class="m">Total</td>';
+  h+=tab==='monthly'?'<td data-f="inb"></td><td data-f="out"></td>':S.air.map((_,j)=>`<td data-f="a${j}"></td>`).join('');
+  h+='<td class="tot" data-f="all"></td></tr></tfoot></table>';
+  $('#table').innerHTML=h;
+  derived();
+}
+function derived(){
+  const rows=view();
+  const mx=Math.max(1,...rows.map(rowTotal));
+  rows.forEach(r=>{const e=document.querySelector(`[data-t="${r.sheetRow}"]`);if(e)e.innerHTML=fmt(rowTotal(r))+`<span class="bar" style="width:${Math.round(rowTotal(r)/mx*100)}%"></span>`});
+  const set=(k,v)=>{const e=document.querySelector(`[data-f="${k}"]`);if(e)e.textContent=fmt(v)};
+  if(tab==='monthly'){set('inb',sum(rows.map(r=>r.inb)));set('out',sum(rows.map(r=>r.out)))}
+  else S.air.forEach((_,j)=>set('a'+j,sum(rows.map(r=>r.air[j]))));
+  set('all',sum(rows.map(rowTotal)));
+  kpis();chart();
+}
+function render(){kpis();chart();table()}
+
+/* ---------- editing ---------- */
+$('#table').addEventListener('change',async e=>{
+  const el=e.target; if(!el.matches('input'))return;
+  const row=S.rows.find(r=>r.sheetRow===+el.dataset.r), k=el.dataset.k;
+  const val=Math.max(0,Math.round(num(el.value)));
+  el.value=val; el.classList.toggle('zero',val===0);
+  let col;
+  if(k==='inb'){row.inb=val;col=S.c.inb}
+  else if(k==='out'){row.out=val;col=S.c.out}
+  else{const j=+k.slice(1);row.air[j]=val;col=S.air[j].i}
+  derived();
+  if(!live){status('Sample data (not connected) · edit not saved');return}
+  status('Saving…');
+  try{await api({action:'cell',row:row.sheetRow,col,value:val});status('Saved to Google Sheet')}
+  catch(err){status('Save failed: '+err.message);el.style.color='#d33'}
+});
+
+$('#add').addEventListener('click',async()=>{
+  const last=[...S.rows].sort((a,b)=>a.year-b.year||mi(a.month)-mi(b.month)).pop();
+  let y=last?last.year:new Date().getFullYear(), m=last?mi(last.month)+1:0;
+  if(m>11){m=0;y++}
+  const arr=Array(S.width).fill('');
+  arr[S.c.year]=y;arr[S.c.month]=MONTHS[m];arr[S.c.inb]=0;arr[S.c.out]=0;
+  S.air.forEach(a=>arr[a.i]=0);
+  const btn=$('#add');btn.disabled=true;
+  try{
+    if(live){status('Adding…');await api({action:'append',values:arr});year=y;await load()}
+    else{
+      const next=Math.max(1,...S.rows.map(r=>r.sheetRow))+1;
+      S.rows.push({sheetRow:next,year:y,month:MONTHS[m],inb:0,out:0,air:S.air.map(()=>0)});
+      year=y;
+      const years=[...new Set(S.rows.map(r=>r.year))].sort((a,b)=>b-a);
+      $('#year').innerHTML=years.map(v=>`<option ${v===year?'selected':''}>${v}</option>`).join('');
+      render();status('Sample data (not connected) · month added locally');
+    }
+  }catch(err){status('Could not add month: '+err.message)}
+  btn.disabled=false;
+});
+
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+  tab=b.dataset.tab;
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  table();
+}));
+$('#year').addEventListener('change',e=>{year=+e.target.value;render()});
+$('#refresh').addEventListener('click',load);
+
+load();
+</script>
+</body>
+</html>
