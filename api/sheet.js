@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
       const pass = process.env.EDIT_PASSCODE;
       if (pass && req.headers['x-passcode'] !== pass) return res.status(401).json({ error: 'passcode' });
       const b = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-      if (!['cell', 'append'].includes(b.action)) return res.status(400).json({ error: 'unknown_action' });
+      if (!['cell', 'append', 'delete'].includes(b.action)) return res.status(400).json({ error: 'unknown_action' });
       r = await fetch(URL_, {
         method: 'POST',
         redirect: 'follow',
