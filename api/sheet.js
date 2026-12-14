@@ -12,9 +12,12 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       r = await fetch(`${URL_}?token=${encodeURIComponent(TOKEN)}`, { redirect: 'follow' });
     } else if (req.method === 'POST') {
+      // Editing is locked unless EDIT_PASSCODE is set AND the request sends it.
       const pass = process.env.EDIT_PASSCODE;
-      if (pass && req.headers['x-passcode'] !== pass) return res.status(401).json({ error: 'passcode' });
+      if (!pass) return res.status(503).json({ error: 'passcode_not_set' });
+      if (req.headers['x-passcode'] !== pass) return res.status(401).json({ error: 'passcode' });
       const b = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
+      if (b.action === 'verify') return res.status(200).json({ ok: true });
       if (!['cell', 'append', 'delete'].includes(b.action)) return res.status(400).json({ error: 'unknown_action' });
       r = await fetch(URL_, {
         method: 'POST',
