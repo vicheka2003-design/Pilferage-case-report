@@ -222,19 +222,35 @@ function parse(values){
   });
   return {c,air,rows,width:Math.max(h.length,...air.map(a=>a.i+1),4)};
 }
-async function api(body){
+/* Passcode: asked before any edit, add or delete. Set REMEMBER=false to ask every single time. */
+const REMEMBER=true;
+let PC=null;try{PC=REMEMBER?sessionStorage.getItem('pc'):null}catch(e){}
+async function api(body,pass){
+  const pc=pass||PC;
   const headers={'Content-Type':'application/json'};
-  const pc=sessionStorage.getItem('pc'); if(pc)headers['x-passcode']=pc;
-  let r=await fetch('/api/sheet',{method:'POST',headers,body:JSON.stringify(body)});
-  if(r.status===401){
-    const p=prompt('Enter the edit passcode');
-    if(!p)throw new Error('Passcode required');
-    sessionStorage.setItem('pc',p); headers['x-passcode']=p;
-    r=await fetch('/api/sheet',{method:'POST',headers,body:JSON.stringify(body)});
+  if(pc)headers['x-passcode']=pc;
+  const r=await fetch('/api/sheet',{method:'POST',headers,body:JSON.stringify(body)});
+  if(!r.ok){
+    const e=await r.json().catch(()=>({}));
+    if(r.status===401){PC=null;try{sessionStorage.removeItem('pc')}catch(x){}}
+    throw new Error(e.error==='passcode'?'Wrong passcode':e.error==='passcode_not_set'?'Editing is locked: set EDIT_PASSCODE in Vercel, then redeploy':(e.error||r.status));
   }
-  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error==='passcode'?'Wrong passcode':(e.error||r.status))}
   return r.json();
 }
+async function unlock(){
+  if(!live)return true;               // sample data: nothing to protect
+  if(PC)return true;
+  const p=prompt('Enter the edit passcode to make changes');
+  if(!p)return false;
+  try{
+    await api({action:'verify'},p);
+    PC=REMEMBER?p:null;
+    if(REMEMBER){try{sessionStorage.setItem('pc',p)}catch(e){}}
+    else PC=p;
+    return true;
+  }catch(err){alert(err.message);return false}
+}
+function relock(){if(!REMEMBER)PC=null}
 async function load(){
   status('Loading…');
   let reason='';
@@ -384,6 +400,8 @@ function render(){kpis();chart();table()}
 $('#table').addEventListener('change',async e=>{
   const el=e.target; if(!el.matches('input'))return;
   const row=S.rows.find(r=>r.sheetRow===+el.dataset.r), k=el.dataset.k;
+  const old=k==='inb'?row.inb:k==='out'?row.out:row.air[+k.slice(1)];
+  if(!(await unlock())){el.value=old;el.classList.toggle('zero',old===0);return}
   const val=Math.max(0,Math.round(num(el.value)));
   el.value=val; el.classList.toggle('zero',val===0);
   let col;
@@ -393,7 +411,7 @@ $('#table').addEventListener('change',async e=>{
   derived();
   if(!live){status('Sample data (not connected) · edit not saved');return}
   status('Saving…');
-  try{await api({action:'cell',row:row.sheetRow,col,value:val});status('Saved to Google Sheet')}
+  try{await api({action:'cell',row:row.sheetRow,col,value:val});status('Saved to Google Sheet');relock()}
   catch(err){status('Save failed: '+err.message);el.style.color='#d33'}
 });
 
@@ -401,8 +419,9 @@ $('#table').addEventListener('click',async e=>{
   const b=e.target.closest('.del'); if(!b)return;
   const n=+b.dataset.del, row=S.rows.find(r=>r.sheetRow===n); if(!row)return;
   if(!confirm(`Delete ${row.month} ${row.year}? This removes the row from the Google Sheet.`))return;
+  if(!(await unlock()))return;
   try{
-    if(live){status('Deleting…');await api({action:'delete',row:n});await load();status('Deleted from Google Sheet')}
+    if(live){status('Deleting…');await api({action:'delete',row:n});relock();await load();status('Deleted from Google Sheet')}
     else{
       S.rows=S.rows.filter(r=>r!==row);S.rows.forEach(r=>{if(r.sheetRow>n)r.sheetRow--});
       render();status('Sample data (not connected) · deleted locally');
@@ -417,9 +436,11 @@ $('#add').addEventListener('click',async()=>{
   const arr=Array(S.width).fill('');
   arr[S.c.year]=y;arr[S.c.month]=MONTHS[m];arr[S.c.inb]=0;arr[S.c.out]=0;
   S.air.forEach(a=>arr[a.i]=0);
-  const btn=$('#add');btn.disabled=true;
+  const btn=$('#add');
+  if(live&&!(await unlock()))return;
+  btn.disabled=true;
   try{
-    if(live){status('Adding…');await api({action:'append',values:arr});year=y;await load()}
+    if(live){status('Adding…');await api({action:'append',values:arr});relock();year=y;await load()}
     else{
       const next=Math.max(1,...S.rows.map(r=>r.sheetRow))+1;
       S.rows.push({sheetRow:next,year:y,month:MONTHS[m],inb:0,out:0,air:S.air.map(()=>0)});
