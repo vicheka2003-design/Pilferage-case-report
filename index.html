@@ -142,6 +142,51 @@ footer{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:calc(1
   .kpi.main{grid-column:1/-1}
   .kpi.main .value{font-size:calc(48px*var(--z))}
 }
+:root{--bad:#d33}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bad:#ff7b72}}
+:root[data-theme="dark"]{--bad:#ff7b72}
+/* hover details */
+#tip{position:fixed;z-index:60;display:none;pointer-events:none;max-width:300px;background:var(--fg);color:var(--bg);border-radius:12px;padding:12px 14px;font-size:calc(13px*var(--z));line-height:1.45;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+#tip .tt{font-weight:650;font-size:calc(15px*var(--z));margin-bottom:6px}
+#tip .tr{display:flex;justify-content:space-between;gap:18px;padding:2px 0}
+#tip .tr span{opacity:.85}#tip .tr b{font-weight:650;text-align:right}
+#tip .tr i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px}
+#tip .tn{margin-top:7px;padding-top:7px;border-top:1px solid color-mix(in srgb,var(--bg) 30%,transparent);opacity:.85;font-size:calc(12px*var(--z))}
+[data-tip]{cursor:default}
+.hit{fill:transparent}.hit:hover{fill:var(--hover)}
+.np{pointer-events:none}
+.gsvg text{fill:var(--mut);font-size:calc(12px*var(--z));font-family:inherit}
+.gsvg text.bv{fill:var(--fg);font-weight:600}.gsvg .mutt{fill:var(--mut);font-weight:400}
+.gsvg text.cn{fill:var(--fg);font-size:calc(30px*var(--z));font-weight:650}
+.gsvg{display:block;margin:0 auto;max-width:100%}
+.sl{transition:opacity .15s}.gsvg:hover .sl{opacity:.6}.gsvg .sl:hover{opacity:1}
+.hr:hover .bar{opacity:.8}
+#airchart .hit:hover{fill:var(--hover)}
+table.heat td[data-tip]:hover{outline:2px solid var(--fg);outline-offset:-2px}
+/* graph gallery */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:0 0 24px}
+.gal[hidden]{display:none}
+.gopt{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:12px;min-height:64px}
+.gopt .gi{font-size:calc(24px*var(--z))}
+.gopt .gt{flex:1;display:flex;flex-direction:column}.gopt small{color:var(--mut);font-size:calc(12px*var(--z));line-height:1.3}
+.gopt .gk{font-weight:600;color:var(--mut);white-space:nowrap}
+.gopt.on{border-color:var(--ok)}.gopt.on .gk{color:var(--ok)}
+.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.gcard{min-width:0;border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.gcard.wide{grid-column:1/-1}
+.gh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+.gh h3{margin:0;font-size:calc(17px*var(--z));font-weight:600}
+.gh p{margin:2px 0 0;color:var(--mut);font-size:calc(13px*var(--z))}
+.ga{display:flex;gap:6px;flex:none}.ga button{min-height:38px;padding:6px 12px;font-size:calc(13px*var(--z))}
+.ga button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.gb{overflow-x:auto}
+.gl{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:calc(13px*var(--z))}
+.gl i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}.gl em{font-style:normal;color:var(--mut)}
+.gf{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.gf small{display:block;color:var(--mut);font-size:calc(12px*var(--z))}.gf b{font-size:calc(16px*var(--z));font-weight:600}
+.gn{overflow-x:auto;margin-top:14px}
+.gtab th,.gtab td{padding:8px 12px;text-align:right}.gtab th:first-child,.gtab td:first-child{text-align:left;position:static;min-width:0;background:transparent}
+@media (max-width:760px){.ggrid{grid-template-columns:1fr}.gcard{padding:16px}.gh{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -169,6 +214,7 @@ footer{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:calc(1
       </div>
     </div>
     <div id="chart"></div>
+    <p class="note">Hover over (or tap) any bar for full details.</p>
   </section>
 
   <section class="block">
@@ -198,7 +244,17 @@ footer{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:calc(1
   <section class="block">
     <div class="head"><h2>Airline × month heatmap</h2></div>
     <div class="heat-wrap" id="heat"></div>
-    <p class="note">Darker blue = more flights. A dash (–) means that month has no data yet.</p>
+    <p class="note">Darker blue = more flights. Hover over (or tap) a cell for details. A dash (–) means that month has no data yet.</p>
+  </section>
+
+  <section class="block" id="mygraphs">
+    <div class="head">
+      <h2>My graphs</h2>
+      <div class="tools"><button id="gadd" class="primary">+ Add graph</button><button id="greset" title="Back to the default graphs">Reset</button></div>
+    </div>
+    <p class="note" style="margin:-4px 0 16px">Choose the graphs you want to see. Hover over (or tap) any bar, dot or slice for full details, or press “Numbers” to see the figures. Your choice is remembered on this device.</p>
+    <div class="gal" id="gal" hidden></div>
+    <div class="ggrid" id="ggrid"></div>
   </section>
 
   <section class="block">
@@ -410,7 +466,7 @@ function chart(){
     s+=`<text class="${m===nowM?'cur':''}" x="${cx}" y="${H-6}" text-anchor="middle">${small?m[0]:m}</text>`;
     if(r){
       const bar=(x,v,f)=>`<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(0,H-B-y(v))}" rx="2" fill="var(${f})"/>`+(!small&&v>0?`<text class="bv" x="${x+bw/2}" y="${y(v)-5}" text-anchor="middle">${v}</text>`:'');
-      s+=`<g class="col"><title>${m}: ${r.inb} inbound, ${r.out} outbound</title>`
+      s+=`<g class="col" ${ta(monthTip(r))}>`
         +`<rect x="${cx-slot/2}" y="${T}" width="${slot}" height="${H-B-T}" fill="transparent" style="opacity:1"/>`
         +bar(cx-bw-1,r.inb,'--in')+bar(cx+1,r.out,'--out')
         +`</g>`;
@@ -439,13 +495,13 @@ function airChart(){
     s+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${v}</text>`;
   }
   list.forEach((a,i)=>{
-    s+=`<text x="${cx(i)}" y="${H-8}" text-anchor="middle">${a.code}</text>`;
+    s+=`<text x="${cx(i)}" y="${H-8}" text-anchor="middle">${a.code}</text><rect class="hit" x="${cx(i)-slot/2}" y="${T}" width="${slot}" height="${H-B-T}" ${ta(airTip(a,list))}/>`;
     if(av==='bar'){
       let acc=0;
       a.m.forEach((v,k)=>{
         if(!v)return;
         const y1=y(acc+v), h=y(acc)-y1;
-        s+=`<g class="seg"><title>${a.code} · ${MONTHS[k]}: ${v}</title><rect x="${cx(i)-bw/2}" y="${y1}" width="${bw}" height="${h}" fill="${MC[k]}" stroke="var(--bg)" stroke-width="1"/></g>`;
+        s+=`<g class="seg" ${ta(segTip(a,k,list))}><rect x="${cx(i)-bw/2}" y="${y1}" width="${bw}" height="${h}" fill="${MC[k]}" stroke="var(--bg)" stroke-width="1"/></g>`;
         acc+=v;
       });
       s+=`<text class="bv" x="${cx(i)}" y="${y(a.n)-6}" text-anchor="middle">${a.n}</text>`;
@@ -454,8 +510,8 @@ function airChart(){
   if(av==='line'){
     MONTHS.forEach((m,k)=>{
       if(!have[k])return;
-      s+=`<polyline fill="none" stroke="${MC[k]}" stroke-width="2" stroke-linejoin="round" opacity=".9" points="${list.map((a,i)=>cx(i)+','+y(a.m[k])).join(' ')}"/>`;
-      list.forEach((a,i)=>{if(a.m[k]>0)s+=`<circle cx="${cx(i)}" cy="${y(a.m[k])}" r="3.5" fill="${MC[k]}"><title>${a.code} · ${m}: ${a.m[k]}</title></circle>`});
+      s+=`<polyline pointer-events="none" fill="none" stroke="${MC[k]}" stroke-width="2" stroke-linejoin="round" opacity=".9" points="${list.map((a,i)=>cx(i)+','+y(a.m[k])).join(' ')}"/>`;
+      list.forEach((a,i)=>{if(a.m[k]>0)s+=`<circle cx="${cx(i)}" cy="${y(a.m[k])}" r="5" fill="${MC[k]}" ${ta(segTip(a,k,list))}></circle>`});
     });
   }
   box.innerHTML=s+'</svg>';
@@ -470,15 +526,15 @@ function heat(){
   const mx=Math.max(1,...list.flatMap(a=>a.m));
   let h='<table class="heat"><thead><tr><th>Airline</th>'+MONTHS.map(m=>`<th>${m}</th>`).join('')+'<th class="tot">Total</th></tr></thead><tbody>';
   list.forEach(a=>{
-    h+=`<tr><td class="m">${a.code}</td>`+a.m.map((v,k)=>!have[k]?'<td class="hz">–</td>'
-      :`<td class="hc${v?'':' z'}"${v?` style="background:color-mix(in srgb,var(--in) ${Math.round(15+75*v/mx)}%,transparent)"`:''}>${v}</td>`).join('')+`<td class="tot">${a.n}</td></tr>`;
+    h+=`<tr><td class="m" ${ta(airTip(a,list))}>${a.code}</td>`+a.m.map((v,k)=>!have[k]?'<td class="hz">–</td>'
+      :`<td class="hc${v?'':' z'}" ${ta(segTip(a,k,list))}${v?` style="background:color-mix(in srgb,var(--in) ${Math.round(15+75*v/mx)}%,transparent)"`:''}>${v}</td>`).join('')+`<td class="tot">${a.n}</td></tr>`;
   });
   const colT=MONTHS.map((_,k)=>sum(list.map(a=>a.m[k])));
   h+='</tbody><tfoot><tr><td class="m">Total</td>'+colT.map((v,k)=>have[k]?`<td>${v}</td>`:'<td class="hz">–</td>').join('')+`<td class="tot">${sum(colT)}</td></tr></tfoot></table>`;
   box.innerHTML=h;
 }
-function extras(){airChart();heat()}
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{chart();airChart()},120)});
+function extras(){airChart();heat();graphs()}
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{chart();airChart();graphs()},120)});
 
 function inp(r,k,v){
   return `<td class="c"><input type="number" min="0" inputmode="numeric" value="${v}" class="${v===0?'zero':''}" data-r="${r.sheetRow}" data-k="${k}"></td>`;
@@ -605,6 +661,188 @@ $('#refresh').addEventListener('click',load);
     try{localStorage.setItem('theme',next)}catch(e){}
   });
 })();
+
+/* ===== details on hover / tap ===== */
+const FULL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const E=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pc1=(a,b)=>b?(a/b*100).toFixed(1)+'%':'—';
+const sgn=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
+const tt=r=>r.inb+r.out;
+const nice=m=>Math.max(4,Math.ceil(m/4)*4);
+const PAL=['#3b82f6','#f59e0b','#10b981','#ec4899','#8b5cf6','#06b6d4','#ef4444','#84cc16','#94a3b8'];
+function tipH(title,rows,note){return `<div class="tt">${title}</div>`+rows.map(([a,b,c])=>`<div class="tr"><span>${c?`<i style="background:${c}"></i>`:''}${a}</span><b>${b}</b></div>`).join('')+(note?`<div class="tn">${note}</div>`:'')}
+const ta=h=>`data-tip="${E(h)}"`;
+
+function monthTip(r){
+  const rows=view(),i=rows.indexOf(r),prev=rows[i-1],all=sum(rows.map(tt)),t=tt(r);
+  const rank=[...rows].sort((a,b)=>tt(b)-tt(a)).indexOf(r)+1;
+  const ag=airAgg([r]).filter(a=>a.n>0).sort((a,b)=>b.n-a.n);
+  const L=[['Inbound',r.inb+' · '+pc1(r.inb,t),'var(--in)'],['Outbound',r.out+' · '+pc1(r.out,t),'var(--out)'],['Total',t],['Difference (in − out)',sgn(r.inb-r.out)]];
+  if(prev){const d=t-tt(prev);L.push(['vs '+prev.month,d?(d>0?'▲ ':'▼ ')+sgn(d)+(tt(prev)?' ('+(d>0?'+':'')+Math.round(d/tt(prev)*100)+'%)':''):'no change'])}
+  L.push(['Share of '+r.year,pc1(t,all)],['Rank','#'+rank+' of '+rows.length+' months']);
+  return tipH(FULL[mi(r.month)]+' '+r.year,L,ag.length?'Airlines: '+ag.map(a=>E(a.code)+' '+a.n).join(' · '):'No airline cases recorded');
+}
+function airTip(a,list){
+  const act=list.filter(x=>x.n>0),all=sum(list.map(x=>x.n)),rank=[...act].sort((x,y)=>y.n-x.n).findIndex(x=>x.code===a.code)+1;
+  const best=a.m.indexOf(Math.max(...a.m)),det=a.m.map((v,k)=>v?MONTHS[k]+' '+v:'').filter(Boolean).join(' · ');
+  return tipH(E(a.code),[['Total cases',a.n],['Share of all cases',pc1(a.n,all)],['Rank',a.n?'#'+rank+' of '+act.length:'—'],['Busiest month',a.n?FULL[best]+' ('+a.m[best]+')':'—'],['Months with cases',a.m.filter(v=>v>0).length]],det||'No cases this year');
+}
+function segTip(a,k,list){
+  const mt=sum(list.map(x=>x.m[k]));
+  return tipH(E(a.code)+' · '+FULL[k],[['Cases that month',a.m[k],MC[k]],['Share of '+MONTHS[k],pc1(a.m[k],mt)],['Airline total',a.n],['Share of airline',pc1(a.m[k],a.n)]]);
+}
+const tipEl=document.createElement('div');tipEl.id='tip';tipEl.setAttribute('role','tooltip');document.body.appendChild(tipEl);
+function tipShow(h,x,y){tipEl.innerHTML=h;tipEl.style.display='block';const w=tipEl.offsetWidth,hh=tipEl.offsetHeight;let l=x+16,t=y+16;if(l+w>innerWidth-8)l=x-w-16;if(l<8)l=8;if(t+hh>innerHeight-8)t=y-hh-16;if(t<8)t=8;tipEl.style.left=l+'px';tipEl.style.top=t+'px'}
+const tipHide=()=>{tipEl.style.display='none'};
+const tipOf=e=>e.target.closest&&e.target.closest('[data-tip]');
+document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const t=tipOf(e);t?tipShow(t.dataset.tip,e.clientX,e.clientY):tipHide()});
+document.addEventListener('pointerdown',e=>{const t=tipOf(e);t?tipShow(t.dataset.tip,e.clientX,e.clientY):tipHide()});
+document.addEventListener('scroll',tipHide,true);addEventListener('blur',tipHide);
+
+/* ===== graph gallery: pick the graphs you want ===== */
+function gctx(){const rows=view();return{rows,mo:MONTHS.map(m=>rows.find(r=>r.month===m)||null),list:airAgg(rows),all:sum(rows.map(tt)),inb:sum(rows.map(r=>r.inb)),out:sum(rows.map(r=>r.out))}}
+function mfr(box,H,top,bot=0){
+  const W=Math.max(300,box.clientWidth||520),small=W<480,L=small?26:36,B=30,T=22,slot=(W-L)/12,y=v=>T+(H-T-B)*(1-(v-bot)/(top-bot)),cx=i=>L+slot*i+slot/2;
+  let g='';for(let i=0;i<=4;i++){const v=bot+(top-bot)/4*i;g+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'var(--mut)':'var(--line)'}"/><text x="0" y="${y(v)+4}">${Math.round(v*10)/10}</text>`}
+  g+=MONTHS.map((m,i)=>`<text x="${cx(i)}" y="${H-8}" text-anchor="middle">${small?m[0]:m}</text>`).join('');
+  return{W,H,L,B,T,slot,y,cx,small,grid:g,bw:Math.max(6,Math.min(30,slot*.5))};
+}
+const svgW=(f,inner,label)=>`<svg class="gsvg" viewBox="0 0 ${f.W} ${f.H}" width="${f.W}" height="${f.H}" role="img" aria-label="${E(label)}">${inner}</svg>`;
+const hitM=(f,c)=>c.mo.map((r,i)=>r?`<rect class="hit" x="${f.cx(i)-f.slot/2}" y="${f.T}" width="${f.slot}" height="${f.H-f.B-f.T}" ${ta(monthTip(r))}/>`:'').join('');
+const mFacts=(c,fn=tt)=>{const s=[...c.rows].sort((a,b)=>fn(b)-fn(a)),hi=s[0],lo=s[s.length-1];return[['Highest month',FULL[mi(hi.month)]+' · '+fn(hi)],['Lowest month',FULL[mi(lo.month)]+' · '+fn(lo)],['Average per month',(sum(c.rows.map(fn))/c.rows.length).toFixed(1)],['Months recorded',c.rows.length]]};
+const mTable=c=>({head:['Month','Inbound','Outbound','Total','Difference'],rows:c.rows.map(r=>[r.month,r.inb,r.out,tt(r),sgn(r.inb-r.out)])});
+const LEG2=[['Inbound','var(--in)'],['Outbound','var(--out)']];
+function hbars(box,items){
+  const W=Math.max(300,box.clientWidth||520),rh=30,H=items.length*rh+8,LB=60,RB=96,bw=Math.max(40,W-LB-RB),mx=Math.max(1,...items.map(i=>i.v));
+  let s='';
+  items.forEach((it,i)=>{const y=4+i*rh,w=Math.max(it.v?3:0,bw*it.v/mx);
+    s+=`<g class="hr" ${it.tip?ta(it.tip):''}><rect class="hit" x="0" y="${y}" width="${W}" height="${rh}"/><text class="np" x="0" y="${y+rh/2+4}">${E(it.label)}</text><rect class="np bar" x="${LB}" y="${y+5}" width="${w}" height="${rh-10}" rx="4" fill="${it.color||'var(--in)'}"/><text class="bv np" x="${LB+w+8}" y="${y+rh/2+4}">${it.v}${it.sub?` <tspan class="mutt">${it.sub}</tspan>`:''}</text></g>`});
+  return svgW({W,H},s,'Bar chart');
+}
+function donut(box,items,center){
+  const W=Math.min(Math.max(240,box.clientWidth||320),340),cx=W/2,R=W/2-8,r=R*.6,tot=sum(items.map(i=>i.v));
+  let a=-Math.PI/2,s='';const P=(rad,an)=>[cx+rad*Math.cos(an),cx+rad*Math.sin(an)];
+  items.filter(i=>i.v>0).forEach(it=>{const sw=2*Math.PI*it.v/tot,a1=a+sw;let d;
+    if(sw>=2*Math.PI-1e-6)d=`M${cx},${cx-R}A${R},${R} 0 1 1 ${cx},${cx+R}A${R},${R} 0 1 1 ${cx},${cx-R}ZM${cx},${cx-r}A${r},${r} 0 1 0 ${cx},${cx+r}A${r},${r} 0 1 0 ${cx},${cx-r}Z`;
+    else{const[x0,y0]=P(R,a),[x1,y1]=P(R,a1),[x2,y2]=P(r,a1),[x3,y3]=P(r,a),lg=sw>Math.PI?1:0;d=`M${x0},${y0}A${R},${R} 0 ${lg} 1 ${x1},${y1}L${x2},${y2}A${r},${r} 0 ${lg} 0 ${x3},${y3}Z`}
+    s+=`<path class="sl" d="${d}" fill="${it.color}" fill-rule="evenodd" stroke="var(--bg)" stroke-width="2" ${ta(it.tip)}/>`;a=a1});
+  s+=`<text class="np cn" x="${cx}" y="${cx+2}" text-anchor="middle">${center[0]}</text><text class="np" x="${cx}" y="${cx+22}" text-anchor="middle">${center[1]}</text>`;
+  return svgW({W,H:W},s,'Donut chart');
+}
+const GDEF=[
+{id:'trend',ic:'📈',name:'Trend lines',desc:'Inbound, outbound and total across the months',wide:1,render(box,c){
+  const f=mfr(box,280,nice(Math.max(1,...c.rows.map(tt))));let s=f.grid+hitM(f,c);
+  [['var(--fg)',tt,'6 5'],['var(--in)',r=>r.inb,''],['var(--out)',r=>r.out,'']].forEach(([col,fn,dash])=>{
+    const pts=c.mo.map((r,i)=>r?[f.cx(i),f.y(fn(r))]:null).filter(Boolean);
+    s+=`<polyline class="np" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" ${dash?`stroke-dasharray="${dash}"`:''} points="${pts.map(p=>p.join(',')).join(' ')}"/>`+pts.map(p=>`<circle class="np" cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${col}"/>`).join('')});
+  return{html:svgW(f,s,'Trend lines'),legend:[['Total','var(--fg)'],...LEG2],facts:mFacts(c),table:mTable(c)}}},
+{id:'stack',ic:'🧱',name:'Stacked months',desc:'Inbound + outbound stacked into one bar per month',wide:1,render(box,c){
+  const f=mfr(box,280,nice(Math.max(1,...c.rows.map(tt))));let s=f.grid+hitM(f,c);
+  c.mo.forEach((r,i)=>{if(!r)return;const x=f.cx(i)-f.bw/2,y1=f.y(r.inb),y2=f.y(r.inb+r.out);
+    s+=`<rect class="np bar" x="${x}" y="${y1}" width="${f.bw}" height="${f.y(0)-y1}" rx="2" fill="var(--in)"/><rect class="np bar" x="${x}" y="${y2}" width="${f.bw}" height="${y1-y2}" rx="2" fill="var(--out)"/>`
+     +(f.small?'':`<text class="bv np" x="${f.cx(i)}" y="${y2-6}" text-anchor="middle">${tt(r)}</text>`)});
+  return{html:svgW(f,s,'Stacked months'),legend:LEG2,facts:mFacts(c),table:mTable(c)}}},
+{id:'cum',ic:'🌄',name:'Running total',desc:'How the year adds up, month after month',wide:1,render(box,c){
+  const f=mfr(box,280,nice(c.all));let acc=0,pts=[];
+  c.mo.forEach((r,i)=>{if(r){acc+=tt(r);pts.push({i,r,acc})}});
+  let s=f.grid;
+  if(pts.length){s+=`<path class="np" d="M${f.cx(pts[0].i)},${f.y(0)}${pts.map(p=>`L${f.cx(p.i)},${f.y(p.acc)}`).join('')}L${f.cx(pts[pts.length-1].i)},${f.y(0)}Z" fill="color-mix(in srgb,var(--in) 18%,transparent)"/><polyline class="np" fill="none" stroke="var(--in)" stroke-width="2.5" points="${pts.map(p=>f.cx(p.i)+','+f.y(p.acc)).join(' ')}"/>`;
+    pts.forEach(p=>{s+=`<g ${ta(tipH(FULL[p.i]+' '+p.r.year,[['Added this month',tt(p.r)],['Running total',p.acc],['Share of year so far',pc1(p.acc,c.all)]]))}><rect class="hit" x="${f.cx(p.i)-f.slot/2}" y="${f.T}" width="${f.slot}" height="${f.H-f.B-f.T}"/><circle class="np" cx="${f.cx(p.i)}" cy="${f.y(p.acc)}" r="4" fill="var(--in)"/></g>`;
+      if(!f.small)s+=`<text class="bv np" x="${f.cx(p.i)}" y="${f.y(p.acc)-9}" text-anchor="middle">${p.acc}</text>`})}
+  const half=pts.find(p=>p.acc>=c.all/2);
+  let run=0;
+  return{html:svgW(f,s,'Running total'),legend:[['Running total','var(--in)']],facts:[['Total so far',c.all],['Halfway point reached',half?FULL[half.i]:'—'],['Average per month',(c.all/c.rows.length).toFixed(1)],['Months recorded',c.rows.length]],table:{head:['Month','Added','Running total'],rows:pts.map(p=>[p.r.month,tt(p.r),p.acc])}}}},
+{id:'change',ic:'↕️',name:'Change vs last month',desc:'Did the total go up or down compared with the month before?',wide:1,render(box,c){
+  const d=c.rows.map((r,i)=>i?{r,d:tt(r)-tt(c.rows[i-1])}:null).filter(Boolean);
+  if(!d.length)return{html:'<div class="empty">At least two months are needed to compare.</div>'};
+  const m=nice(Math.max(1,...d.map(x=>Math.abs(x.d)))),f=mfr(box,280,m,-m);let s=f.grid;
+  d.forEach(x=>{const i=mi(x.r.month),y0=f.y(0),y1=f.y(x.d),col=x.d>0?'var(--ok)':x.d<0?'var(--bad)':'var(--zero)';
+    s+=`<g ${ta(monthTip(x.r))}><rect class="hit" x="${f.cx(i)-f.slot/2}" y="${f.T}" width="${f.slot}" height="${f.H-f.B-f.T}"/><rect class="np bar" x="${f.cx(i)-f.bw/2}" y="${Math.min(y0,y1)}" width="${f.bw}" height="${Math.max(2,Math.abs(y1-y0))}" rx="2" fill="${col}"/><text class="bv np" x="${f.cx(i)}" y="${x.d>=0?y1-6:y1+14}" text-anchor="middle">${sgn(x.d)}</text></g>`});
+  const up=[...d].sort((a,b)=>b.d-a.d)[0],dn=[...d].sort((a,b)=>a.d-b.d)[0];
+  return{html:svgW(f,s,'Change vs last month'),legend:[['Went up','var(--ok)'],['Went down','var(--bad)']],facts:[['Biggest rise',up.d>0?FULL[mi(up.r.month)]+' · '+sgn(up.d):'—'],['Biggest drop',dn.d<0?FULL[mi(dn.r.month)]+' · '+sgn(dn.d):'—'],['Months up',d.filter(x=>x.d>0).length],['Months down',d.filter(x=>x.d<0).length]],table:{head:['Month','Total','Change'],rows:d.map(x=>[x.r.month,tt(x.r),sgn(x.d)])}}}},
+{id:'diff',ic:'⚖️',name:'Inbound minus outbound',desc:'Blue = more inbound that month, orange = more outbound',wide:1,render(box,c){
+  const m=nice(Math.max(1,...c.rows.map(r=>Math.abs(r.inb-r.out)))),f=mfr(box,280,m,-m);let s=f.grid;
+  c.mo.forEach((r,i)=>{if(!r)return;const v=r.inb-r.out,y0=f.y(0),y1=f.y(v);
+    s+=`<g ${ta(monthTip(r))}><rect class="hit" x="${f.cx(i)-f.slot/2}" y="${f.T}" width="${f.slot}" height="${f.H-f.B-f.T}"/><rect class="np bar" x="${f.cx(i)-f.bw/2}" y="${Math.min(y0,y1)}" width="${f.bw}" height="${Math.max(2,Math.abs(y1-y0))}" rx="2" fill="${v>0?'var(--in)':v<0?'var(--out)':'var(--zero)'}"/><text class="bv np" x="${f.cx(i)}" y="${v>=0?y1-6:y1+14}" text-anchor="middle">${sgn(v)}</text></g>`});
+  const net=c.inb-c.out;
+  return{html:svgW(f,s,'Inbound minus outbound'),legend:[['More inbound','var(--in)'],['More outbound','var(--out)']],facts:[['Inbound total',c.inb],['Outbound total',c.out],['Net difference',sgn(net)],['Months with more outbound',c.rows.filter(r=>r.out>r.inb).length]],table:mTable(c)}}},
+{id:'donut',ic:'🍩',name:'Inbound vs outbound',desc:'Share of all flights in the year',render(box,c){
+  const mk=(n,k,col)=>{const v=c[k],rs=c.rows,hi=[...rs].sort((a,b)=>b[k==='inb'?'inb':'out']-a[k==='inb'?'inb':'out'])[0];return{label:n,v,color:col,tip:tipH(n,[['Flights',v,col],['Share of all',pc1(v,c.all)],['Average per month',(v/rs.length).toFixed(1)],['Busiest month',hi?FULL[mi(hi.month)]+' ('+hi[k]+')':'—']])}};
+  const it=[mk('Inbound','inb','var(--in)'),mk('Outbound','out','var(--out)')];
+  return{html:donut(box,it,[c.all,'flights']),legend:it.map(x=>[x.label,x.color,x.v+' · '+pc1(x.v,c.all)]),facts:[['Total flights',c.all],['Inbound share',pc1(c.inb,c.all)],['Outbound share',pc1(c.out,c.all)],['Months recorded',c.rows.length]],table:{head:['Direction','Flights','Share'],rows:it.map(x=>[x.label,x.v,pc1(x.v,c.all)])}}}},
+{id:'top',ic:'🏆',name:'Top airlines',desc:'The 10 airlines with the most cases',render(box,c){
+  const l=c.list.filter(a=>a.n>0).sort((a,b)=>b.n-a.n||a.order-b.order).slice(0,10),all=sum(c.list.map(a=>a.n));
+  if(!l.length)return{html:'<div class="empty">No airline cases yet.</div>'};
+  const t3=sum(l.slice(0,3).map(a=>a.n));
+  return{html:hbars(box,l.map((a,i)=>({label:a.code,v:a.n,sub:pc1(a.n,all),color:i<3?'var(--in)':'var(--zero)',tip:airTip(a,c.list)}))),facts:[['Top airline',E(l[0].code)+' · '+l[0].n],['Top 3 share',pc1(t3,all)],['Airlines with cases',c.list.filter(a=>a.n>0).length],['Total airline cases',all]],table:{head:['Airline','Cases','Share'],rows:l.map(a=>[E(a.code),a.n,pc1(a.n,all)])}}}},
+{id:'airshare',ic:'🥧',name:'Airline share',desc:'Biggest airlines as slices of the whole',render(box,c){
+  const l=c.list.filter(a=>a.n>0).sort((a,b)=>b.n-a.n||a.order-b.order),all=sum(l.map(a=>a.n));
+  if(!l.length)return{html:'<div class="empty">No airline cases yet.</div>'};
+  const top=l.slice(0,7),rest=l.slice(7),ro=sum(rest.map(a=>a.n));
+  const it=top.map((a,i)=>({label:E(a.code),v:a.n,color:PAL[i],tip:airTip(a,c.list)}));
+  if(ro)it.push({label:'Others ('+rest.length+')',v:ro,color:PAL[8],tip:tipH('Other airlines',[['Airlines',rest.length],['Cases',ro],['Share',pc1(ro,all)]],rest.map(a=>E(a.code)+' '+a.n).join(' · '))});
+  return{html:donut(box,it,[all,'cases']),legend:it.map(x=>[x.label,x.color,x.v+' · '+pc1(x.v,all)]),facts:[['Total cases',all],['Largest slice',E(top[0].code)+' · '+pc1(top[0].n,all)],['Airlines shown',top.length+(rest.length?' + '+rest.length+' more':'')]],table:{head:['Airline','Cases','Share'],rows:l.map(a=>[E(a.code),a.n,pc1(a.n,all)])}}}},
+{id:'quarter',ic:'🗓️',name:'Quarters',desc:'Jan–Mar, Apr–Jun, Jul–Sep, Oct–Dec side by side',render(box,c){
+  const Q=[0,1,2,3].map(q=>{const rs=c.rows.filter(r=>Math.floor(mi(r.month)/3)===q);return{q,rs,inb:sum(rs.map(r=>r.inb)),out:sum(rs.map(r=>r.out))}});
+  const W=Math.max(300,box.clientWidth||520),H=270,L=30,B=34,T=24,gw=(W-L)/4,bw=Math.min(34,gw*.24),top=nice(Math.max(1,...Q.flatMap(q=>[q.inb,q.out]))),y=v=>T+(H-T-B)*(1-v/top);
+  let s='';for(let i=0;i<=4;i++){const v=top/4*i;s+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${v}</text>`}
+  Q.forEach((q,i)=>{const cx=L+gw*i+gw/2,t=q.inb+q.out,prev=Q[i-1],pt=prev?prev.inb+prev.out:0;
+    const L2=[['Inbound',q.inb,'var(--in)'],['Outbound',q.out,'var(--out)'],['Total',t],['Months recorded',q.rs.length+' of 3'],['Average per month',q.rs.length?(t/q.rs.length).toFixed(1):'—']];
+    if(prev&&prev.rs.length)L2.push(['vs Q'+i,sgn(t-pt)+(pt?' ('+(t>=pt?'+':'')+Math.round((t-pt)/pt*100)+'%)':'')]);
+    s+=`<g ${ta(tipH('Q'+(i+1)+' · '+MONTHS[i*3]+'–'+MONTHS[i*3+2],L2))}><rect class="hit" x="${cx-gw/2}" y="${T}" width="${gw}" height="${H-B-T}"/><text class="np" x="${cx}" y="${H-10}" text-anchor="middle">Q${i+1} · ${MONTHS[i*3]}–${MONTHS[i*3+2]}</text>`;
+    if(q.rs.length)s+=`<rect class="np bar" x="${cx-bw-1}" y="${y(q.inb)}" width="${bw}" height="${y(0)-y(q.inb)}" rx="2" fill="var(--in)"/><rect class="np bar" x="${cx+1}" y="${y(q.out)}" width="${bw}" height="${y(0)-y(q.out)}" rx="2" fill="var(--out)"/><text class="bv np" x="${cx}" y="${y(Math.max(q.inb,q.out))-8}" text-anchor="middle">${t} total</text>`;
+    else s+=`<text class="np" x="${cx}" y="${y(0)-8}" text-anchor="middle">no data yet</text>`;
+    s+='</g>'});
+  const best=[...Q].filter(q=>q.rs.length).sort((a,b)=>(b.inb+b.out)-(a.inb+a.out))[0];
+  return{html:svgW({W,H},s,'Quarters'),legend:LEG2,facts:[['Busiest quarter',best?'Q'+(best.q+1)+' · '+(best.inb+best.out):'—'],['Year to date',c.all],['Quarters with data',Q.filter(q=>q.rs.length).length]],table:{head:['Quarter','Inbound','Outbound','Total'],rows:Q.map(q=>['Q'+(q.q+1),q.inb,q.out,q.inb+q.out])}}}},
+{id:'rank',ic:'🥇',name:'Busiest months',desc:'Months ranked from busiest to quietest',render(box,c){
+  const s=[...c.rows].sort((a,b)=>tt(b)-tt(a));
+  return{html:hbars(box,s.map((r,i)=>({label:FULL[mi(r.month)].slice(0,3),v:tt(r),sub:pc1(tt(r),c.all),color:i===0?'var(--out)':'var(--in)',tip:monthTip(r)}))),facts:mFacts(c),table:{head:['Rank','Month','Total'],rows:s.map((r,i)=>[i+1,r.month,tt(r)])}}}},
+{id:'scatter',ic:'🎯',name:'Inbound vs outbound by month',desc:'Each dot is a month. Dots on the dashed line had equal inbound and outbound',render(box,c){
+  const W=Math.max(300,box.clientWidth||520),H=300,L=40,B=34,T=14,R=16,mx=nice(Math.max(1,...c.rows.flatMap(r=>[r.inb,r.out]))),x=v=>L+(W-L-R)*v/mx,y=v=>T+(H-T-B)*(1-v/mx);
+  let s='';for(let i=0;i<=4;i++){const v=mx/4*i;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H-B}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text><text x="${x(v)}" y="${H-B+16}" text-anchor="middle">${v}</text>`}
+  s+=`<line class="np" x1="${x(0)}" y1="${y(0)}" x2="${x(mx)}" y2="${y(mx)}" stroke="var(--mut)" stroke-dasharray="5 4"/><text x="${W-R}" y="${H-4}" text-anchor="end">Inbound →</text><text x="${L+4}" y="${T+10}">↑ Outbound</text>`;
+  c.rows.forEach(r=>{s+=`<g ${ta(monthTip(r))}><circle cx="${x(r.inb)}" cy="${y(r.out)}" r="10" fill="var(--in)" opacity=".85" stroke="var(--bg)" stroke-width="2"/><text class="np" x="${x(r.inb)}" y="${y(r.out)-14}" text-anchor="middle" style="fill:var(--fg)">${r.month}</text></g>`});
+  return{html:svgW({W,H},s,'Inbound vs outbound by month'),facts:[['Months with more outbound',c.rows.filter(r=>r.out>r.inb).length],['Months with more inbound',c.rows.filter(r=>r.inb>r.out).length],['Equal months',c.rows.filter(r=>r.inb===r.out).length]],table:mTable(c)}}}
+];
+let GR=['trend','top','donut'];
+try{const sv=localStorage.getItem('graphs');if(sv)GR=JSON.parse(sv).filter(id=>GDEF.some(g=>g.id===id))}catch(e){}
+const GTB=new Set();
+const saveG=()=>{try{localStorage.setItem('graphs',JSON.stringify(GR))}catch(e){}};
+const tblH=t=>`<table class="gtab"><thead><tr>${t.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+function gallery(){
+  $('#gal').innerHTML=GDEF.map(g=>{const on=GR.includes(g.id);return `<button class="gopt${on?' on':''}" data-g="${g.id}"><span class="gi">${g.ic}</span><span class="gt"><b>${g.name}</b><small>${g.desc}</small></span><span class="gk">${on?'✓ Added':'+ Add'}</span></button>`}).join('');
+  $('#gadd').textContent=$('#gal').hidden?'+ Add graph':'Done';
+}
+function graphs(){
+  const host=$('#ggrid'),c=gctx();
+  if(!GR.length){host.innerHTML='<div class="empty" style="grid-column:1/-1">No extra graphs yet. Tap “+ Add graph” to choose some.</div>';return}
+  host.innerHTML=GR.map(id=>{const g=GDEF.find(x=>x.id===id);return `<article class="gcard${g.wide?' wide':''}"><div class="gh"><div><h3>${g.ic} ${g.name}</h3><p>${g.desc}</p></div><div class="ga"><button data-tbl="${id}" class="${GTB.has(id)?'on':''}" aria-pressed="${GTB.has(id)}">Numbers</button><button data-rm="${id}" aria-label="Remove ${g.name}" title="Remove this graph">✕</button></div></div><div class="gb" id="gb_${id}"></div><div class="gl" id="gl_${id}"></div><div class="gf" id="gf_${id}"></div><div class="gn" id="gn_${id}"></div></article>`}).join('');
+  GR.forEach(id=>{
+    const g=GDEF.find(x=>x.id===id),b=$('#gb_'+id);
+    if(!c.rows.length){b.innerHTML=`<div class="empty">No data for ${year} yet.</div>`;return}
+    try{
+      const o=g.render(b,c);b.innerHTML=o.html;
+      $('#gl_'+id).innerHTML=(o.legend||[]).map(([n,col,x])=>`<span><i style="background:${col}"></i>${n}${x?` <em>${x}</em>`:''}</span>`).join('');
+      $('#gf_'+id).innerHTML=(o.facts||[]).map(([a,v])=>`<div><small>${a}</small><b>${v}</b></div>`).join('');
+      if(o.table&&GTB.has(id))$('#gn_'+id).innerHTML=tblH(o.table);
+    }catch(err){b.innerHTML='<div class="empty">Could not draw this graph ('+E(err.message)+')</div>'}
+  });
+}
+$('#gadd').addEventListener('click',()=>{const g=$('#gal');g.hidden=!g.hidden;gallery()});
+$('#greset').addEventListener('click',()=>{GR=['trend','top','donut'];GTB.clear();saveG();gallery();graphs()});
+$('#gal').addEventListener('click',e=>{
+  const b=e.target.closest('[data-g]');if(!b)return;const id=b.dataset.g;
+  if(GR.includes(id))GR=GR.filter(x=>x!==id);else GR.push(id);
+  saveG();gallery();graphs();
+  if(GR.includes(id)){const el=$('#gb_'+id);if(el)el.closest('.gcard').scrollIntoView({behavior:'smooth',block:'nearest'})}
+});
+$('#ggrid').addEventListener('click',e=>{
+  const r=e.target.closest('[data-rm]'),t=e.target.closest('[data-tbl]');
+  if(r){GR=GR.filter(x=>x!==r.dataset.rm);saveG();gallery();graphs()}
+  else if(t){const id=t.dataset.tbl;GTB.has(id)?GTB.delete(id):GTB.add(id);graphs()}
+});
+gallery();
 
 load();
 </script>
